@@ -1,0 +1,58 @@
+baseURL = "https://example.org/"
+languageCode = "ja"
+defaultContentLanguage = "ja"
+hasCJKLanguage = true
+title = "学習ノート"
+timeZone = "Asia/Tokyo"
+
+[params]
+  description = ""
+  # デザイン: "cafe"（純喫茶） / "future"（レトロフューチャー） / "letterpress"（活版・理科書）
+  skin = "cafe"
+  # true の間は右下にデザイン切替ボタンを出す（デザインが決まったら false に）
+  designPreview = false
+  mascot = "/img/purin.png"
+  # 学習計画タブのカレンダー（Googleカレンダーの公開ICS）。ビルドのたびに読み込む
+  calendarICS = "https://calendar.google.com/calendar/ical/c7d22f33dfc386879e7abf57c7ab59855b2f8e7c0fa8a2ea1cdb11ecc83b2617%40group.calendar.google.com/public/basic.ics"
+  calendarUTCOffset = "9h"
+
+[menus]
+  [[menus.main]]
+    name = "ノート"
+    pageRef = "/notes"
+    weight = 10
+  [[menus.main]]
+    name = "学習計画"
+    pageRef = "/plan"
+    weight = 15
+  [[menus.main]]
+    name = "タグ"
+    pageRef = "/tags"
+    weight = 20
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = true
+    # $...$ / $$...$$ / \(...\) / \[...\] を Markdown に壊されずに数式として渡す
+    [markup.goldmark.extensions.passthrough]
+      enable = true
+      [markup.goldmark.extensions.passthrough.delimiters]
+        block = [['\[', '\]'], ['$$', '$$']]
+        inline = [['\(', '\)'], ['$', '$']]
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 3
+
+[taxonomies]
+  tag = "tags"
+
+# .ics をリモートから取り込めるように
+[mediaTypes."text/calendar"]
+  suffixes = ["ics"]
+
+# 取り込んだカレンダーを10分でキャッシュ切れにする（既定だと古いまま残る）
+[caches]
+  [caches.getresource]
+    dir = ":cacheDir/:project"
+    maxAge = "10m"

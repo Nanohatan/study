@@ -1,0 +1,7 @@
+<li class="entry">
+  <a href="{{ .RelPermalink }}">
+    <time class="entry-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006.01.02" }}</time>
+    <span class="entry-title">{{ .Title }}</span>
+    {{ with .Parent }}{{ if and (ne .Path "/notes") (not .IsHome) }}<span class="entry-section">{{ .Title }}</span>{{ end }}{{ end }}
+  </a>
+</li>

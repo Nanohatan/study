@@ -1,0 +1,16 @@
+{{- /* 科目をメニュー表として並べる。引数: セクションのページ一覧 */ -}}
+<div class="menu">
+  <p class="menu-head"><span class="menu-head-en">MENU</span><span class="menu-head-ja">お品書き</span></p>
+  <ul class="menu-list">
+    {{- range . }}
+    <li class="menu-item">
+      <a href="{{ .RelPermalink }}">
+        <span class="menu-name">{{ .Title }}</span>
+        <span class="menu-leader" aria-hidden="true"></span>
+        <span class="menu-price">{{ len .RegularPagesRecursive }}<small>品</small></span>
+        {{- with .Description }}<span class="menu-desc">{{ . }}</span>{{ end }}
+      </a>
+    </li>
+    {{- end }}
+  </ul>
+</div>

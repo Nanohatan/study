@@ -1,0 +1,37 @@
+{{ define "main" }}
+<header class="page-head">
+  <p class="page-kicker">TAGS</p>
+  <h1 class="page-title">{{ .Title }}</h1>
+  <p class="page-meta">{{ len .Data.Terms }} 種類</p>
+</header>
+
+{{- with .Data.Terms.ByCount }}
+<nav class="tag-cloud" aria-label="タグ一覧">
+  {{- range . }}
+  <a class="tag-chip" href="{{ .Page.RelPermalink }}">#{{ .Page.LinkTitle }}<span class="tag-count">{{ .Count }}</span></a>
+  {{- end }}
+</nav>
+
+{{- /* タグごとの伝票。新しいノートから5件 */}}
+<div class="slip-grid">
+  {{- range . }}
+  <section class="slip">
+    <h2 class="slip-head">
+      <a href="{{ .Page.RelPermalink }}">#{{ .Page.LinkTitle }}</a>
+      <span class="slip-count">{{ .Count }}<small>件</small></span>
+    </h2>
+    <ul class="slip-list">
+      {{- range first 5 .Pages.ByDate.Reverse }}
+      <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "1/2" }}</time></li>
+      {{- end }}
+    </ul>
+    {{- if gt .Count 5 }}
+    <a class="slip-more" href="{{ .Page.RelPermalink }}">ほか {{ sub .Count 5 }} 件 →</a>
+    {{- end }}
+  </section>
+  {{- end }}
+</div>
+{{- else }}
+<p class="empty-note">まだタグの付いたノートがありません。ノートの先頭に <code>tags: ["統計力学"]</code> のように書くと、ここに並びます。</p>
+{{- end }}
+{{ end }}

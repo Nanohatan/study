@@ -1,0 +1,11 @@
+{{- $block := eq .Type "block" }}
+{{- $opts := dict "output" "htmlAndMathml" "displayMode" $block "throwOnError" false }}
+{{- with try (transform.ToMath .Inner $opts) }}
+  {{- with .Err }}
+    {{- warnf "数式を変換できませんでした: %s" . }}
+    <code class="math-error">{{ $.Inner }}</code>
+  {{- else }}
+    {{- $.Page.Store.Set "hasMath" true }}
+    {{- if $block }}<div class="math-block">{{ .Value }}</div>{{ else }}{{ .Value }}{{ end }}
+  {{- end }}
+{{- end -}}

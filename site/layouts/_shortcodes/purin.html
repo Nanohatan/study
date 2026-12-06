@@ -1,0 +1,10 @@
+{{- /* メガネのプリンの吹き出し解説。tex の \shishimai ＜… を置き換える
+  使い方: {{< purin >}}Markdown で書けます{{< /purin >}}
+          {{< purin q="系ってなんですか？" >}}答え…{{< /purin >}} */ -}}
+<aside class="mascot-note">
+  <img class="mascot-note-img" src="{{ site.Params.mascot | relURL }}" alt="" width="64" height="64" loading="lazy">
+  <div class="mascot-note-bubble">
+    {{- with .Get "q" }}<p class="mascot-note-q">{{ . }}</p>{{ end }}
+    {{ .Inner | .Page.RenderString (dict "display" "block") }}
+  </div>
+</aside>

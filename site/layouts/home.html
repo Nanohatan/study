@@ -1,0 +1,19 @@
+{{ define "main" }}
+<section class="hero">
+  <p class="hero-kicker">STUDY NOTES</p>
+  <h1 class="hero-title">{{ site.Title }}</h1>
+</section>
+
+<section class="shelf">
+  {{- with site.GetPage "/notes" }}{{ partial "menu.html" .Sections }}{{ end }}
+</section>
+
+<section class="shelf">
+  <h2 class="shelf-heading">最近のノート</h2>
+  <ul class="entry-list">
+    {{- range first 8 (where site.RegularPages "Section" "notes") }}
+    {{ partial "entry.html" . }}
+    {{- end }}
+  </ul>
+</section>
+{{ end }}

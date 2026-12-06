@@ -1,0 +1,13 @@
+<header class="site-header">
+  <div class="awning" aria-hidden="true"></div>
+  <div class="header-inner">
+    <a class="site-title" href="{{ "/" | relURL }}">
+      <span class="site-title-main">{{ site.Title }}</span>
+    </a>
+    <nav class="site-nav">
+      {{- range site.Menus.main }}
+      <a href="{{ .URL }}"{{ if or ($.IsMenuCurrent "main" .) ($.HasMenuCurrent "main" .) }} aria-current="page"{{ end }}>{{ .Name }}</a>
+      {{- end }}
+    </nav>
+  </div>
+</header>

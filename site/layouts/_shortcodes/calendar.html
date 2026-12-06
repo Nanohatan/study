@@ -1,0 +1,147 @@
+{{- /* 学習計画カレンダー。hugo.toml の params.calendarICS（Googleカレンダーの公開ICS）を
+  ビルド時に読み込み、今月と来月のカレンダー＋これからの予定を表示する。
+  使い方: {{< calendar >}}
+  ※ 繰り返し予定（RRULE）は最初の1回だけ表示 */ -}}
+{{- $offset := time.ParseDuration (site.Params.calendarUTCOffset | default "9h") }}
+{{- $events := slice }}
+
+{{- with site.Params.calendarICS }}
+{{- with try (resources.GetRemote .) }}
+  {{- with .Err }}
+    {{- warnf "カレンダーを取得できませんでした: %s" . }}
+  {{- else with .Value }}
+    {{- $text := .Content | replaceRE `\r?\n[ \t]` "" }}
+    {{- range findRE `(?s)BEGIN:VEVENT.*?END:VEVENT` $text }}
+      {{- $ev := . }}
+      {{- $ds := findRESubmatch `(?m)^DTSTART[^:\r\n]*:(\d{8})(?:T(\d{6})(Z?))?` $ev 1 }}
+      {{- if and $ds (not (findRE `(?m)^STATUS:CANCELLED` $ev 1)) }}
+        {{- $m := index $ds 0 }}
+        {{- $d := index $m 1 }}
+        {{- $date := printf "%s-%s-%s" (substr $d 0 4) (substr $d 4 2) (substr $d 6 2) }}
+        {{- $clock := "" }}
+        {{- $hms := index $m 2 }}
+        {{- if $hms }}
+          {{- $iso := printf "%sT%s:%s:%s" $date (substr $hms 0 2) (substr $hms 2 2) (substr $hms 4 2) }}
+          {{- $t := time.AsTime $iso }}
+          {{- if eq (index $m 3) "Z" }}
+            {{- $u := time.AsTime (printf "%sZ" $iso) }}
+            {{- $t = $u.Add $offset }}
+          {{- end }}
+          {{- $date = $t.Format "2006-01-02" }}
+          {{- $clock = $t.Format "15:04" }}
+        {{- end }}
+        {{- $title := "（無題）" }}
+        {{- with findRESubmatch `(?m)^SUMMARY[^:\r\n]*:(.*)$` $ev 1 }}
+          {{- /* replaceRE は入力が最後の引数なのでパイプで渡せる（replace は入力が先頭なので不可） */}}
+          {{- $title = index (index . 0) 1 | replaceRE `\r$` "" | replaceRE `\\[nN]` " " | replaceRE `\\([,;\\])` "$1" }}
+        {{- end }}
+        {{- $events = $events | append (dict "date" $date "time" $clock "title" $title "key" (printf "%s %s" $date $clock)) }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- end }}
+{{- $events = sort $events "key" }}
+
+{{- $dows := dict "Sunday" 0 "Monday" 1 "Tuesday" 2 "Wednesday" 3 "Thursday" 4 "Friday" 5 "Saturday" 6 }}
+{{- $dowJa := slice "日" "月" "火" "水" "木" "金" "土" }}
+{{- $thisMonth := time.AsTime (printf "%s-01" (now.Format "2006-01")) }}
+{{- $today := now.Format "2006-01-02" }}
+
+<div class="plan">
+  <section class="plan-list">
+    <h2 class="plan-list-title">これからの予定</h2>
+    {{- $upcoming := where $events "date" ">=" $today }}
+    {{- with first 8 $upcoming }}
+    <ul>
+      {{- range . }}
+      {{- $d := time.AsTime .date }}
+      <li class="plan-row" data-date="{{ .date }}">
+        <time class="plan-date" datetime="{{ .date }}">{{ $d.Format "1/2" }}<small>（{{ index $dowJa (index $dows ($d.Format "Monday")) }}）</small></time>
+        <span class="plan-time">{{ .time }}</span>
+        <span class="plan-body">{{ .title }}</span>
+      </li>
+      {{- end }}
+    </ul>
+    {{- else }}
+    <p class="plan-empty">いまのところ予定はありません。</p>
+    {{- end }}
+  </section>
+
+{{- /* 表示できる月の範囲: 先月〜1年後。予定がそれより前後にあれば広げる */}}
+{{- $start := $thisMonth.AddDate 0 -1 0 }}
+{{- $end := $thisMonth.AddDate 0 12 0 }}
+{{- with $events }}
+  {{- $e0 := time.AsTime (printf "%s-01" (substr (index . 0).date 0 7)) }}
+  {{- if $e0.Before $start }}{{ $start = $e0 }}{{ end }}
+  {{- $e1 := time.AsTime (printf "%s-01" (substr (index . (sub (len .) 1)).date 0 7)) }}
+  {{- if $e1.After $end }}{{ $end = $e1 }}{{ end }}
+{{- end }}
+{{- $n := add (mul (sub (int ($end.Format "2006")) (int ($start.Format "2006"))) 12) (sub (int ($end.Format "1")) (int ($start.Format "1"))) }}
+
+  <div class="cal-pager">
+{{- range seq 0 $n }}
+  {{- $first := $start.AddDate 0 . 0 }}
+  {{- $last := $first.AddDate 0 1 -1 }}
+  {{- $lead := index $dows ($first.Format "Monday") }}
+  <section class="cal" data-month="{{ $first.Format "2006-01" }}" aria-label="{{ $first.Format "2006年1月" }}"{{ if not ($first.Equal $thisMonth) }} hidden{{ end }}>
+    <h2 class="cal-title">
+      <button type="button" class="cal-nav" data-step="-1" aria-label="前の月">◀</button>
+      <span class="cal-label"><span class="cal-year">{{ $first.Format "2006" }}</span><span class="cal-month">{{ $first.Format "1" }}<small>月</small></span></span>
+      <button type="button" class="cal-nav" data-step="1" aria-label="次の月">▶</button>
+    </h2>
+    <div class="cal-grid">
+      {{- range $dowJa }}<div class="cal-dow">{{ . }}</div>{{ end }}
+      {{- if gt $lead 0 }}{{ range seq $lead }}<div class="cal-cell is-blank" aria-hidden="true"></div>{{ end }}{{ end }}
+      {{- range seq $last.Day }}
+        {{- $d := $first.AddDate 0 0 (sub . 1) }}
+        {{- $key := $d.Format "2006-01-02" }}
+        <div class="cal-cell dow-{{ index $dows ($d.Format "Monday") }}" data-date="{{ $key }}">
+          <span class="cal-day">{{ . }}</span>
+          {{- range where $events "date" $key }}
+          <span class="cal-item">{{ with .time }}<small>{{ . }}</small> {{ end }}{{ .title }}</span>
+          {{- end }}
+        </div>
+      {{- end }}
+    </div>
+  </section>
+{{- end }}
+  </div>
+</div>
+<script>
+(function () {
+  var t = new Date(), p = function (n) { return String(n).padStart(2, "0"); };
+  var key = t.getFullYear() + "-" + p(t.getMonth() + 1) + "-" + p(t.getDate());
+  document.querySelectorAll('.plan [data-date="' + key + '"]').forEach(function (el) { el.classList.add("is-today"); });
+  document.querySelectorAll(".plan .plan-row").forEach(function (el) { if (el.dataset.date < key) el.remove(); });
+
+  // 月の切替（最初は今月。範囲外なら一番近い月）
+  var months = Array.prototype.slice.call(document.querySelectorAll(".cal-pager .cal"));
+  if (!months.length) return;
+  var ym = key.slice(0, 7), cur = 0;
+  months.forEach(function (m, i) { if (m.dataset.month <= ym) cur = i; });
+  function show(i) {
+    cur = Math.max(0, Math.min(months.length - 1, i));
+    months.forEach(function (m, j) {
+      m.hidden = j !== cur;
+      m.querySelector('[data-step="-1"]').disabled = j === 0;
+      m.querySelector('[data-step="1"]').disabled = j === months.length - 1;
+    });
+  }
+  months.forEach(function (m) {
+    m.querySelectorAll(".cal-nav").forEach(function (b) {
+      b.addEventListener("click", function () {
+        show(cur + Number(b.dataset.step));
+        var btn = months[cur].querySelector('[data-step="' + b.dataset.step + '"]');
+        (btn.disabled ? months[cur].querySelector(".cal-nav:not(:disabled)") : btn).focus();
+      });
+    });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.target.closest("input, textarea, select") || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.key === "ArrowLeft") show(cur - 1);
+    if (e.key === "ArrowRight") show(cur + 1);
+  });
+  show(cur);
+})();
+</script>

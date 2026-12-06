@@ -1,0 +1,30 @@
+{{ define "main" }}
+<article class="article">
+  <header class="page-head">
+    {{ with .Parent }}{{ if not .IsHome }}<p class="page-kicker"><a href="{{ .RelPermalink }}">{{ .Title }}</a></p>{{ end }}{{ end }}
+    <h1 class="page-title">{{ .Title }}</h1>
+    <p class="page-meta">
+      <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006.01.02" }}</time>
+      {{- with .GetTerms "tags" }}
+      {{- range . }}<a class="tag" href="{{ .RelPermalink }}">#{{ .LinkTitle }}</a>{{ end }}
+      {{- end }}
+    </p>
+  </header>
+
+  {{- if and (gt .WordCount 400) (ne .Params.toc false) }}
+  <nav class="toc" aria-label="目次">
+    <p class="toc-label">目次</p>
+    {{ .TableOfContents }}
+  </nav>
+  {{- end }}
+
+  <div class="prose">
+    {{ .Content }}
+  </div>
+
+  <nav class="pager">
+    {{ with .PrevInSection }}<a class="pager-prev" href="{{ .RelPermalink }}">← {{ .Title }}</a>{{ end }}
+    {{ with .NextInSection }}<a class="pager-next" href="{{ .RelPermalink }}">{{ .Title }} →</a>{{ end }}
+  </nav>
+</article>
+{{ end }}

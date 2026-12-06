@@ -1,0 +1,7 @@
+{{- /* 定義・定理・例などの囲み
+  使い方: {{< box "定義" "エルゴード性" >}}本文{{< /box >}} */ -}}
+{{- $kind := .Get 0 | default "メモ" }}
+<div class="box" data-kind="{{ $kind }}">
+  <div class="box-label">{{ $kind }}{{ with .Get 1 }}<span class="box-title">{{ . }}</span>{{ end }}</div>
+  <div class="box-body">{{ .Inner | .Page.RenderString (dict "display" "block") }}</div>
+</div>

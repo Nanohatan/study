@@ -1,0 +1,15 @@
+<div class="skin-switcher" role="group" aria-label="デザイン切替（プレビュー用）">
+  <span>デザイン案</span>
+  <button type="button" data-set-skin="cafe">A 純喫茶</button>
+  <button type="button" data-set-skin="future">B レトロフューチャー</button>
+  <button type="button" data-set-skin="letterpress">C 活版・理科書</button>
+</div>
+<script>
+document.querySelectorAll("[data-set-skin]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var s = b.dataset.setSkin;
+    document.documentElement.dataset.skin = s;
+    try { localStorage.setItem("skin", s); } catch (e) {}
+  });
+});
+</script>
